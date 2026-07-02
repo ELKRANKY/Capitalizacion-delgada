@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Capitalización Delgada · DEFISCAL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy-0:#060E1C; --navy-1:#0A1628; --navy-2:#0F2038; --navy-3:#16304f;
+    --gold:#C9A227; --gold-bright:#E4C25A;
+    --ink:#EAF0F8; --muted:#8CA0BE; --muted-2:#5f7396;
+    --line:rgba(201,162,39,.22);
+    --red:#D46A5A; --green:#4FB08A;
+    --serif:'Fraunces',Georgia,serif; --sans:'Inter',system-ui,sans-serif; --mono:'JetBrains Mono',monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--navy-0);color:var(--ink);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
+
+  #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  .slide{
+    position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;
+    padding:5.5vh 7.5vw 8vh;opacity:0;visibility:hidden;transform:scale(.985);
+    transition:opacity .55s ease,transform .55s ease,visibility .55s;
+    background:
+      radial-gradient(1200px 700px at 82% -10%,rgba(201,162,39,.10),transparent 60%),
+      radial-gradient(900px 900px at -10% 110%,rgba(22,48,79,.55),transparent 55%),
+      linear-gradient(160deg,var(--navy-1),var(--navy-0));
+  }
+  .slide.active{opacity:1;visibility:visible;transform:scale(1);z-index:2}
+  .slide::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:linear-gradient(rgba(140,160,190,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(140,160,190,.035) 1px,transparent 1px);
+    background-size:46px 46px;mask-image:radial-gradient(circle at 50% 40%,#000 30%,transparent 78%);
+  }
+
+  [data-anim]{opacity:0;transform:translateY(22px)}
+  .slide.active [data-anim]{animation:rise .7s cubic-bezier(.2,.7,.25,1) forwards;animation-delay:calc(var(--i,0)*.08s + .12s)}
+  @keyframes rise{to{opacity:1;transform:none}}
+  [data-anim="fade"]{transform:none}
+  [data-anim="grow"]{transform:scale(.9)}
+  .slide.active [data-anim="grow"]{animation:grow .7s cubic-bezier(.2,.7,.25,1) forwards;animation-delay:calc(var(--i,0)*.08s + .12s)}
+  @keyframes grow{to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){[data-anim]{opacity:1!important;transform:none!important;animation:none!important}.slide{transition:opacity .2s}}
+
+  .eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);margin-bottom:1.1rem;display:flex;align-items:center;gap:.8rem}
+  .eyebrow::before{content:"";width:34px;height:1px;background:var(--gold);display:inline-block}
+  h1{font-family:var(--serif);font-weight:600;line-height:1.02;letter-spacing:-.02em}
+  h2{font-family:var(--serif);font-weight:600;font-size:clamp(1.8rem,4.2vw,2.9rem);line-height:1.06;letter-spacing:-.015em;margin-bottom:.4rem}
+  h2 .gold{color:var(--gold-bright)}
+  .lede{color:var(--muted);font-size:clamp(.92rem,1.45vw,1.1rem);max-width:62ch;line-height:1.55}
+  .lede b{color:var(--ink);font-weight:600}
+  .num-mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+  /* GLOSARIO AL PIE */
+  .gloss{margin-top:1.7rem;border-top:1px solid rgba(140,160,190,.16);padding-top:.8rem;display:flex;flex-wrap:wrap;gap:.5rem 1.9rem}
+  .gloss .g{font-size:.66rem;line-height:1.45;color:var(--muted);flex:1 1 250px;max-width:38ch}
+  .gloss .g b{color:var(--gold-bright);font-weight:600}
+  .gloss.tight .g{font-size:.6rem;flex-basis:220px}
+
+  /* COVER */
+  #s1{align-items:flex-start}
+  #s1 h1{font-size:clamp(3rem,9vw,7rem)}
+  #s1 .sub{font-family:var(--serif);font-style:italic;color:var(--gold-bright);font-size:clamp(1.05rem,2.5vw,1.85rem);margin-top:1rem;font-weight:400}
+  #s1 .meta{display:flex;gap:2.4rem;margin-top:3rem;flex-wrap:wrap}
+  #s1 .meta div{border-left:2px solid var(--gold);padding-left:.9rem}
+  #s1 .meta .k{font-family:var(--mono);font-size:.62rem;letter-spacing:.24em;text-transform:uppercase;color:var(--muted)}
+  #s1 .meta .v{font-size:.95rem;margin-top:.25rem;color:var(--ink);font-weight:500}
+  .ratio-badge{position:absolute;right:7.5vw;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:1.4rem}
+  .ratio-badge .three,.ratio-badge .one{font-family:var(--serif);font-weight:700;line-height:1}
+  .ratio-badge .three{font-size:clamp(6rem,15vw,13rem);color:var(--gold)}
+  .ratio-badge .one{font-size:clamp(3rem,8vw,7rem);color:var(--ink);opacity:.55}
+  .ratio-badge .colon{font-size:clamp(4rem,10vw,8rem);color:var(--gold-bright);font-family:var(--serif);opacity:.8}
+  .ratio-badge .lbl{position:absolute;bottom:-2.4rem;right:0;font-family:var(--mono);font-size:.62rem;letter-spacing:.24em;color:var(--muted);text-transform:uppercase}
+
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:3vw;align-items:center}
+  .two.top{align-items:start}
+  .head-block{margin-bottom:1.8rem}
+  .cards{display:grid;gap:1rem}
+  .card{background:linear-gradient(155deg,var(--navy-2),rgba(15,32,56,.4));border:1px solid var(--line);border-radius:14px;padding:1.2rem 1.35rem;position:relative;overflow:hidden}
+  .card .tag{font-family:var(--mono);font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:.45rem}
+  .card h3{font-family:var(--serif);font-weight:600;font-size:1.12rem;margin-bottom:.35rem;color:var(--ink)}
+  .card p{color:var(--muted);font-size:.86rem;line-height:1.48}
+  .card p b{color:var(--gold-bright);font-weight:600}
+
+  .note{margin-top:1.4rem;display:flex;gap:.9rem;align-items:flex-start;background:rgba(201,162,39,.07);border:1px solid var(--line);border-radius:12px;padding:.9rem 1.1rem;max-width:76ch}
+  .note .badge{font-family:var(--mono);font-size:.56rem;letter-spacing:.18em;text-transform:uppercase;color:var(--navy-0);background:var(--gold);padding:.28rem .55rem;border-radius:5px;white-space:nowrap;font-weight:700;margin-top:.1rem}
+  .note p{color:var(--ink);font-size:.88rem;line-height:1.55}
+  .note b{color:var(--gold-bright);font-weight:600}
+
+  /* SLIDE 2 SCALE */
+  .scale-wrap{display:flex;flex-direction:column;align-items:center;gap:1.3rem}
+  .beam{width:min(28vw,400px)}
+  .col-vs{display:grid;grid-template-columns:1fr 1fr;gap:1rem;width:100%}
+  .vs-box{border-radius:12px;padding:1rem;border:1px solid var(--line)}
+  .vs-box.debt{background:linear-gradient(160deg,rgba(79,176,138,.14),transparent);border-color:rgba(79,176,138,.4)}
+  .vs-box.cap{background:linear-gradient(160deg,rgba(212,106,90,.12),transparent);border-color:rgba(212,106,90,.35)}
+  .vs-box .t{font-family:var(--mono);font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+  .vs-box .big{font-family:var(--serif);font-size:1.2rem;margin:.3rem 0;color:var(--ink)}
+  .vs-box.debt .em{color:var(--green);font-weight:600;font-size:.82rem}
+  .vs-box.cap .em{color:var(--red);font-weight:600;font-size:.82rem}
+  .vs-box p{font-size:.78rem;color:var(--muted);line-height:1.4;margin-top:.3rem}
+
+  /* SLIDE 3 TIMELINE */
+  .timeline{position:relative;margin-top:.6rem;padding-left:.5rem}
+  .timeline::before{content:"";position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--gold),rgba(201,162,39,.15))}
+  .tl-row{display:grid;grid-template-columns:110px 1fr;gap:1.2rem;align-items:baseline;padding:.42rem 0;position:relative}
+  .tl-row::before{content:"";position:absolute;left:3px;top:.9rem;width:14px;height:14px;border-radius:50%;background:var(--navy-0);border:2px solid var(--gold)}
+  .tl-row.key::before{background:var(--gold);box-shadow:0 0 0 5px rgba(201,162,39,.18)}
+  .tl-year{font-family:var(--mono);font-weight:700;color:var(--gold-bright);font-size:1rem;padding-left:2.1rem}
+  .tl-txt b{color:var(--ink);font-weight:600}
+  .tl-txt{color:var(--muted);font-size:.88rem;line-height:1.42}
+
+  /* SLIDE 4 COUNTRIES */
+  .country-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.9rem;margin-top:.2rem}
+  .country{background:linear-gradient(150deg,var(--navy-2),rgba(15,32,56,.35));border:1px solid var(--line);border-radius:13px;padding:1rem 1.2rem}
+  .country .flagrow{display:flex;align-items:center;gap:.7rem;margin-bottom:.4rem}
+  .country .cc{font-family:var(--mono);font-size:.64rem;letter-spacing:.14em;color:var(--gold);border:1px solid var(--line);padding:.2rem .5rem;border-radius:5px}
+  .country h3{font-family:var(--serif);font-size:1.08rem;color:var(--ink)}
+  .country p{font-size:.82rem;color:var(--muted);line-height:1.45}
+  .country .metric{font-family:var(--mono);color:var(--gold-bright);font-weight:600}
+
+  /* SLIDE 5 PILLARS */
+  .pillars{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-top:.3rem}
+  .pillar{border:1px solid var(--line);border-radius:16px;padding:1.4rem 1.4rem;position:relative;background:linear-gradient(160deg,var(--navy-2),rgba(15,32,56,.3))}
+  .pillar .pn{font-family:var(--serif);font-size:2.4rem;color:rgba(201,162,39,.25);line-height:1;position:absolute;top:.9rem;right:1.3rem;font-weight:700}
+  .pillar .art{font-family:var(--mono);font-size:.7rem;color:var(--gold);letter-spacing:.06em}
+  .pillar h3{font-family:var(--serif);font-size:1.28rem;margin:.35rem 0 .65rem;color:var(--ink)}
+  .pillar ul{list-style:none;display:grid;gap:.5rem}
+  .pillar li{font-size:.85rem;color:var(--muted);line-height:1.42;padding-left:1.1rem;position:relative}
+  .pillar li::before{content:"▸";position:absolute;left:0;color:var(--gold)}
+  .pillar li b{color:var(--ink);font-weight:600}
+
+  /* SLIDE 6 FORMULA + BARVIZ */
+  .barviz{display:grid;gap:.6rem;margin:.2rem 0 0}
+  .bv-row{display:grid;grid-template-columns:135px 1fr;align-items:center;gap:.9rem}
+  .bv-lbl{font-size:.68rem;color:var(--muted);font-family:var(--mono);letter-spacing:.02em;text-align:right;line-height:1.2}
+  .bv-track{display:flex;gap:.35rem}
+  .blk{height:34px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:.78rem;min-width:52px}
+  .blk.cap{background:linear-gradient(160deg,#16304f,#0f2038);border:1.5px solid var(--gold);color:var(--gold-bright)}
+  .blk.ok{background:linear-gradient(160deg,rgba(79,176,138,.22),rgba(79,176,138,.06));border:1px solid rgba(79,176,138,.5);color:var(--green)}
+  .blk.bad{background:linear-gradient(160deg,rgba(212,106,90,.2),rgba(212,106,90,.05));border:1px dashed rgba(212,106,90,.65);color:var(--red)}
+  .formula-box{background:var(--navy-0);border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.3rem;font-family:var(--mono);margin:0 0 1rem;font-size:.9rem;line-height:1.95}
+  .formula-box .op{color:var(--gold)}
+  .formula-box .var{color:var(--gold-bright)}
+  .steps6{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+  .mini{border:1px solid var(--line);border-radius:11px;padding:.8rem .9rem;background:rgba(15,32,56,.4)}
+  .mini .t{font-family:var(--serif);font-size:.95rem;color:var(--ink);margin-bottom:.2rem}
+  .mini p{font-size:.76rem;color:var(--muted);line-height:1.42}
+  .mini p b{color:var(--ink)}
+
+  /* SLIDE 8 STEPS */
+  .flow{display:grid;grid-template-columns:repeat(5,1fr);gap:.75rem;margin-top:.6rem}
+  .step{border:1px solid var(--line);border-radius:12px;padding:1rem .9rem;background:linear-gradient(165deg,var(--navy-2),rgba(15,32,56,.3));position:relative}
+  .step .sn{font-family:var(--mono);font-size:.7rem;color:var(--navy-0);background:var(--gold);width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;margin-bottom:.6rem}
+  .step h4{font-family:var(--serif);font-size:.95rem;color:var(--ink);margin-bottom:.3rem;line-height:1.15}
+  .step p{font-size:.75rem;color:var(--muted);line-height:1.4}
+  .step .art{font-family:var(--mono);font-size:.62rem;color:var(--gold-bright);margin-top:.45rem;display:block}
+
+  /* SLIDE 9 CASE */
+  #s9{padding:4.5vh 6vw 7vh}
+  .case-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:2.4vw;align-items:start}
+  .datatable{width:100%;border-collapse:collapse;font-size:.84rem}
+  .datatable td{padding:.46rem .3rem;border-bottom:1px solid rgba(140,160,190,.12)}
+  .datatable td:last-child{text-align:right;font-family:var(--mono);color:var(--ink);font-weight:500}
+  .datatable tr.hot td:last-child{color:var(--red);font-weight:700}
+  .datatable tr.ok td:last-child{color:var(--green);font-weight:700}
+  .datatable td.lbl{color:var(--muted)}
+  .datatable tr.total td{border-top:2px solid var(--gold);border-bottom:none;padding-top:.65rem;font-weight:700}
+  .datatable tr.total td.lbl{color:var(--gold-bright);font-family:var(--serif)}
+  .je{background:var(--navy-0);border:1px solid var(--line);border-radius:12px;padding:1rem 1.15rem;font-family:var(--mono);font-size:.8rem}
+  .je .jt{font-family:var(--mono);font-size:.58rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:.6rem}
+  .je-row{display:grid;grid-template-columns:1fr auto auto;gap:1rem;padding:.26rem 0}
+  .je-row.credit{padding-left:1.6rem;color:var(--muted)}
+  .je-row .d,.je-row .c{width:6.3rem;text-align:right}
+  .je-head{display:grid;grid-template-columns:1fr auto auto;gap:1rem;font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2);border-bottom:1px solid rgba(140,160,190,.15);padding-bottom:.28rem;margin-bottom:.28rem}
+  .je-head .d,.je-head .c{width:6.3rem;text-align:right}
+  .concil{margin-top:.9rem;font-size:.8rem}
+  .concil .cr{display:flex;justify-content:space-between;padding:.28rem 0;border-bottom:1px solid rgba(140,160,190,.1)}
+  .concil .cr.add{color:var(--red)}
+  .concil .cr b{font-family:var(--mono)}
+  .footnote{margin-top:1.1rem;font-family:var(--mono);font-size:.58rem;color:var(--muted-2);letter-spacing:.02em;line-height:1.6;border-top:1px solid rgba(140,160,190,.12);padding-top:.55rem}
+  .footnote b{color:var(--muted)}
+
+  #progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--gold),var(--gold-bright));z-index:50;transition:width .5s ease;box-shadow:0 0 12px rgba(201,162,39,.5)}
+  #chrome{position:fixed;bottom:20px;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:1.4rem;z-index:40}
+  .dots{display:flex;gap:.5rem}
+  .dot{width:8px;height:8px;border-radius:50%;background:rgba(140,160,190,.28);border:none;cursor:pointer;padding:0;transition:.3s}
+  .dot.on{background:var(--gold);width:22px;border-radius:5px}
+  .navbtn{background:rgba(15,32,56,.7);border:1px solid var(--line);color:var(--gold);width:38px;height:38px;border-radius:50%;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;transition:.25s}
+  .navbtn:hover{background:var(--gold);color:var(--navy-0)}
+  #counter{position:fixed;bottom:24px;right:26px;font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;color:var(--muted);z-index:40}
+  #counter b{color:var(--gold-bright)}
+  .brand{position:fixed;top:18px;left:26px;font-family:var(--mono);font-size:.64rem;letter-spacing:.28em;text-transform:uppercase;color:var(--muted);z-index:40}
+  .brand b{color:var(--gold)}
+
+  @media (max-width:820px){
+    .two,.pillars,.case-grid{grid-template-columns:1fr;gap:1.4rem}
+    .flow{grid-template-columns:1fr 1fr}
+    .country-grid,.steps6{grid-template-columns:1fr}
+    .ratio-badge{display:none}
+    .slide{padding:7vh 7vw 11vh}
+  }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<div class="brand"><b>DEFISCAL</b> · Sesión técnica fiscal</div>
+
+<div id="stage">
+
+  <!-- ===== SLIDE 1 : COVER ===== -->
+  <section class="slide active" id="s1">
+    <div data-anim style="--i:0" class="eyebrow">Fiscal internacional · Deducción de intereses</div>
+    <h1 data-anim style="--i:1">Capitalización<br>Delgada</h1>
+    <div class="sub" data-anim style="--i:2">Subcapitalización — la frontera entre <em>financiar</em> un negocio y <em>erosionar</em> la base del impuesto</div>
+    <div class="meta" data-anim style="--i:3">
+      <div><div class="k">Expositor</div><div class="v">CP MDF Iván Ballesteros Sánchez</div></div>
+      <div><div class="k">Auditorio</div><div class="v">Equipo Contabilidad · Fiscal</div></div>
+      <div><div class="k">Marco teórico</div><div class="v">LISR · OCDE · BEPS · NIF</div></div>
+    </div>
+    <div class="ratio-badge" data-anim="grow" style="--i:2">
+      <span class="three">3</span><span class="colon">:</span><span class="one">1</span>
+      <span class="lbl">Deuda : Capital contable</span>
+    </div>
+  </section>
+
+  <!-- ===== SLIDE 2 : QUÉ ES ===== -->
+  <section class="slide" id="s2">
+    <div class="two">
+      <div>
+        <div class="head-block">
+          <div data-anim style="--i:0" class="eyebrow">Concepto</div>
+          <h2 data-anim style="--i:1">¿Qué es la <span class="gold">capitalización delgada</span>?</h2>
+        </div>
+        <p class="lede" data-anim style="--i:2">Es cuando una empresa se financia con <b>mucha más deuda que capital propio</b> — casi siempre deuda que le presta su empresa matriz u otra empresa del mismo grupo ubicada en el extranjero.</p>
+        <p class="lede" data-anim style="--i:3;margin-top:.9rem">¿Por qué lo harían? Porque los intereses de un préstamo <b>sí</b> se restan del impuesto, pero las utilidades que se reparten a los dueños (dividendos) <b>no</b>. Así, "disfrazar" capital como préstamo baja de forma artificial el ISR que se paga en México.</p>
+        <div class="note" data-anim style="--i:4">
+          <span class="badge">Para el equipo</span>
+          <p>La regla <b>no prohíbe endeudarse.</b> Solo limita cuántos intereses se pueden <b>deducir</b> cuando la deuda con el grupo extranjero es exagerada frente al capital. Es una regla de deducción, no de financiamiento.</p>
+        </div>
+      </div>
+      <div class="scale-wrap" data-anim="grow" style="--i:3">
+        <svg class="beam" viewBox="0 0 400 210" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="#C9A227" stroke-width="3" stroke-linecap="round">
+            <line x1="60" y1="70" x2="340" y2="90"/><line x1="200" y1="80" x2="200" y2="185"/>
+          </g>
+          <path d="M170 185 L230 185 L215 200 L185 200 Z" fill="#16304f" stroke="#C9A227" stroke-width="2"/>
+          <circle cx="60" cy="70" r="9" fill="#4FB08A"/><circle cx="340" cy="90" r="9" fill="#D46A5A"/>
+          <g font-family="JetBrains Mono" font-size="13" fill="#EAF0F8" text-anchor="middle">
+            <text x="60" y="46">DEUDA</text><text x="340" y="130">CAPITAL</text>
+          </g>
+        </svg>
+        <div class="col-vs">
+          <div class="vs-box debt"><div class="t">Vía deuda</div><div class="big">Intereses</div><div class="em">→ Sí se deducen</div><p>Bajan la base del ISR.</p></div>
+          <div class="vs-box cap"><div class="t">Vía capital</div><div class="big">Dividendos</div><div class="em">→ No se deducen</div><p>Salen de la utilidad ya gravada.</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="gloss" data-anim style="--i:5">
+      <div class="g"><b>Base del ISR (base gravable):</b> la cantidad de utilidad sobre la que se calcula el impuesto. A menor base, menor impuesto.</div>
+      <div class="g"><b>Partes relacionadas:</b> empresas o personas unidas por propiedad o control (por ejemplo, una matriz y su filial).</div>
+      <div class="g"><b>Deducible:</b> gasto que la ley permite restar para calcular el ISR. <b>Dividendo:</b> parte de las utilidades que se reparte a los socios.</div>
+    </div>
+  </section>
+
+  <!-- ===== SLIDE 3 : ORIGEN / OCDE ===== -->
+  <section class="slide" id="s3">
+    <div class="head-block">
+      <div data-anim style="--i:0" class="eyebrow">Origen · ¿Quién la inventó?</div>
+      <h2 data-anim style="--i:1">Nace en los <span class="gold">fiscos</span> — la OCDE le dio orden y alcance mundial</h2>
+      <p class="lede" data-anim style="--i:2;margin-top:.5rem">No tiene un "inventor" único: surge cuando varios países notan la misma trampa deuda/capital. <b>Canadá fue el primero</b> en poner la regla; la <b>OCDE</b> la ordenó y la volvió estándar internacional.</p>
+    </div>
+    <div class="timeline">
+      <div class="tl-row key" data-anim style="--i:2"><div class="tl-year">1972</div><div class="tl-txt"><b>Canadá</b> — primer país en adoptar reglas de subcapitalización.</div></div>
+      <div class="tl-row" data-anim style="--i:3"><div class="tl-year">1979</div><div class="tl-txt"><b>Francia</b> se suma; en los 80 siguen <b>Australia, Reino Unido, EE. UU. e Indonesia.</b></div></div>
+      <div class="tl-row key" data-anim style="--i:4"><div class="tl-year">1987</div><div class="tl-txt">La <b>OCDE</b> publica el reporte <b>"Thin Capitalisation"</b>: primer marco conceptual internacional.</div></div>
+      <div class="tl-row" data-anim style="--i:5"><div class="tl-year">2013</div><div class="tl-txt">El <b>G20</b> encarga a la OCDE el proyecto <b>BEPS</b> contra la evasión de las multinacionales.</div></div>
+      <div class="tl-row key" data-anim style="--i:6"><div class="tl-year">2015</div><div class="tl-txt"><b>BEPS Acción 4:</b> recomienda un límite fijo — los intereses netos no deben pasar del <b>10% al 30% del EBITDA.</b></div></div>
+    </div>
+    <div class="gloss tight" data-anim style="--i:7">
+      <div class="g"><b>OCDE:</b> Organización para la Cooperación y el Desarrollo Económicos; agrupa a ~38 países y fija estándares fiscales.</div>
+      <div class="g"><b>BEPS:</b> "erosión de la base y traslado de utilidades"; plan OCDE contra las multinacionales que mueven ganancias a países de baja tributación.</div>
+      <div class="g"><b>EBITDA:</b> utilidad antes de restar intereses, impuestos, depreciación y amortización. Mide la ganancia "de la operación".</div>
+      <div class="g"><b>Subcapitalización:</b> otro nombre de la capitalización delgada (poco capital, mucha deuda).</div>
+    </div>
+  </section>
+
+  <!-- ===== SLIDE 4 : OTROS PAÍSES ===== -->
+  <section class="slide" id="s4">
+    <div class="head-block">
+      <div data-anim style="--i:0" class="eyebrow">Panorama internacional</div>
+      <h2 data-anim style="--i:1">¿Qué otros países la <span class="gold">aplican</span>?</h2>
+      <p class="lede" data-anim style="--i:2;margin-top:.3rem">Hay dos formas de ponerle freno: <b>(1)</b> un tope a la deuda frente al capital (el modelo clásico 3:1) y <b>(2)</b> un tope a los intereses como % de la utilidad operativa. Muchos países usan las dos.</p>
+    </div>
+    <div class="country-grid">
+      <div class="country" data-anim style="--i:2"><div class="flagrow"><span class="cc">CAN</span><h3>Canadá</h3></div><p>Pionero mundial (1972). Usa el tope de deuda frente al capital con partes relacionadas del extranjero.</p></div>
+      <div class="country" data-anim style="--i:3"><div class="flagrow"><span class="cc">DEU</span><h3>Alemania</h3></div><p>La "<span class="metric">Zinsschranke</span>" (freno a los intereses): tope del <span class="metric">30% del EBITDA</span>. Es el referente del modelo BEPS.</p></div>
+      <div class="country" data-anim style="--i:4"><div class="flagrow"><span class="cc">USA</span><h3>Estados Unidos</h3></div><p>Sección <span class="metric">163(j)</span> (2017): tope del 30%; desde 2022 se mide sobre <span class="metric">EBIT</span>, que es más estricto.</p></div>
+      <div class="country" data-anim style="--i:5"><div class="flagrow"><span class="cc">UE</span><h3>Unión Europea</h3></div><p>Directiva <span class="metric">ATAD</span>: obliga a sus 27 países al tope del <span class="metric">30% del EBITDA</span>, con un mínimo exento.</p></div>
+    </div>
+    <div class="gloss tight" data-anim style="--i:6">
+      <div class="g"><b>EBIT vs. EBITDA:</b> ambos miden utilidad; EBITDA antes de depreciación y amortización, EBIT ya restándolas (base más chica y por tanto tope más severo).</div>
+      <div class="g"><b>ATAD:</b> directiva antievasión de la Unión Europea, obligatoria para sus países miembros.</div>
+      <div class="g"><b>Dato OCDE:</b> de los países que siguen BEPS, <b>77</b> ya tienen reglas de este tipo. <b>México aplica ambas.</b></div>
+    </div>
+  </section>
+
+  <!-- ===== SLIDE 5 : FUNDAMENTO MÉXICO ===== -->
+  <section class="slide" id="s5">
+    <div class="head-block">
+      <div data-anim style="--i:0" class="eyebrow">Fundamento legal · México</div>
+      <h2 data-anim style="--i:1">Dos <span class="gold">candados</span> en la LISR — se aplica el que deje fuera más intereses</h2>
+    </div>
+    <div class="pillars">
+      <div class="pillar" data-anim style="--i:2">
+        <div class="pn">I</div>
+        <div class="art">Art. 28, fr. XXVII LISR</div>
+        <h3>Regla 3:1</h3>
+        <ul>
+          <li>Vigente <b>desde 2005.</b></li>
+          <li>No se deducen los intereses pagados a una empresa del mismo grupo en el extranjero…</li>
+          <li>…cuando la deuda con ella pasa de <b>3 veces el capital contable.</b></li>
+          <li>Solo se pierde la deducción de la <b>parte que excede</b> ese límite.</li>
+        </ul>
+      </div>
+      <div class="pillar" data-anim style="--i:3">
+        <div class="pn">II</div>
+        <div class="art">Art. 28, fr. XXXII LISR</div>
+        <h3>Tope del 30%</h3>
+        <ul>
+          <li>Vigente <b>desde 2020</b> — viene del plan BEPS.</li>
+          <li>Los intereses netos no pueden pasar del <b>30% de la utilidad fiscal ajustada.</b></li>
+          <li>Solo aplica si los intereses netos del año superan <b>$20 millones.</b></li>
+          <li>Y solo si deja fuera <b>más</b> intereses que la regla 3:1.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="gloss" data-anim style="--i:4">
+      <div class="g"><b>Capital contable:</b> lo que vale la empresa para sus dueños = activos − pasivos (aportaciones + utilidades acumuladas).</div>
+      <div class="g"><b>Intereses netos:</b> intereses pagados menos intereses cobrados en el año.</div>
+      <div class="g"><b>Utilidad fiscal ajustada:</b> la ganancia gravable a la que se le vuelven a sumar intereses, depreciación y amortización; sirve de "techo" para el 30%.</div>
+    </div>
+  </section>
+
+  <!-- ===== SLIDE 6 : REGLA 3:1 EN SIMPLE ===== -->
+  <section class="slide" id="s6">
+    <div class="head-block">
+      <div data-anim style="--i:0" class="eyebrow">La regla 3:1, en simple</div>
+      <h2 data-anim style="--i:1">Por cada <span class="gold">$1 de capital</span>, hasta <span class="gold">$3 de deuda</span> del grupo</h2>
+    </div>
+    <div class="two top">
+      <div>
+        <p class="lede" data-anim style="--i:2">Piensa en el capital contable como el <b>respaldo</b> de la empresa. La ley le permite deber hasta el <b>triple</b> de ese respaldo a sus partes relacionadas del extranjero y aún deducir todos los intereses. Lo que deba <b>de más</b> (el "exceso"), sus intereses ya no bajan el ISR.</p>
+        <div class="barviz" data-anim="grow" style="--i:3">
+          <div class="bv-row"><span class="bv-lbl">Capital propio</span><div class="bv-track"><span class="blk cap">$1</span></div></div>
+          <div class="bv-row"><span class="bv-lbl">Deuda que sí deduce</span><div class="bv-track"><span class="blk ok">$1</span><span class="blk ok">$2</span><span class="blk ok">$3</span></div></div>
+          <div class="bv-row"><span class="bv-lbl">Exceso: no deduce</span><div class="bv-track"><span class="blk bad">$4 →</span></div></div>
+        </div>
+      </div>
+      <div>
+        <div class="formula-box" data-anim style="--i:3">
+          <div>Límite <span class="op">=</span> Capital contable <span class="op">×</span> <span class="var">3</span></div>
+          <div>Exceso <span class="op">=</span> Deuda promedio <span class="op">−</span> Límite</div>
+          <div>% no deducible <span class="op">=</span> Exceso <span class="op">÷</span> Deuda promedio</div>
+        </div>
+        <div class="steps6">
+          <div class="mini" data-anim style="--i:4"><div class="t">El capital</div><p>Se promedia el saldo al <b>inicio y al final</b> del año.</p></div>
+          <div class="mini" data-anim style="--i:5"><div class="t">La deuda</div><p>Solo la del <b>grupo en el extranjero</b> que genera intereses.</p></div>
+          <div class="mini" data-anim style="--i:6"><div class="t">Excepciones</div><p>Bancos y empresas del Estado quedan fuera.</p></div>
+          <div class="mini" data-anim style="--i:7"><div class="t">Válvula</div><p>Se puede pedir al SAT un límite mayor si el giro lo justifica.</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="gloss tight" data-anim style="--i:8">
+      <div class="g"><b>Deuda promedio:</b> se suman los saldos de cada mes y se dividen entre los meses del año.</div>
+      <div class="g"><b>CUCA / CUFIN:</b> cuentas fiscales (aportaciones de socios / utilidades ya gravadas); la ley permite usarlas como alternativa para medir el "capital".</div>
+      <div class="g"><b>Fluctuación cambiaria:</b> la ganancia o pérdida por el tipo de cambio en deudas en dólares; también cuenta como interés.</div>
+      <div class="g"><b>Art. 34-A CFF:</b> permite pedir autorización al SAT para un límite mayor a 3:1.</div>
+    </div>
+  </section>
+
+  <!-- ===== SLIDE 7 : NIF ===== -->
+  <section class="slide" id="s7">
+    <div class="head-block">
+      <div data-anim style="--i:0" class="eyebrow">El puente contable · NIF</div>
+      <h2 data-anim style="--i:1">La <span class="gold">contabilidad</span> alimenta la regla y decide el fondo real</h2>
+    </div>
+    <div class="cards" style="grid-template-columns:repeat(2,1fr)">
+      <div class="card" data-anim style="--i:2"><div class="tag">Base del cálculo</div><h3>NIF C-11 · Capital contable</h3><p>Define cuánto "capital contable" tiene la empresa — el número que la regla 3:1 multiplica por tres.</p></div>
+      <div class="card" data-anim style="--i:3"><div class="tag">El fondo sobre la forma</div><h3>NIF C-12 · ¿Pasivo o capital?</h3><p>Ayuda a decidir cuándo un "préstamo" es en realidad <b>capital disfrazado.</b> Es la misma pregunta de la capitalización delgada, vista desde la contabilidad.</p></div>
+      <div class="card" data-anim style="--i:4"><div class="tag">Cómo registrar la deuda</div><h3>NIF C-19 · Cuentas por pagar</h3><p>Dice cómo llevar en libros la deuda y sus intereses.</p></div>
+      <div class="card" data-anim style="--i:5"><div class="tag">Efecto en el impuesto</div><h3>NIF D-4 · Impuestos a la utilidad</h3><p>El interés no deducible es una <b>diferencia permanente:</b> nunca se podrá deducir, así que no crea impuesto diferido.</p></div>
+    </div>
+    <div class="gloss" data-anim style="--i:6">
+      <div class="g"><b>NIF:</b> Normas de Información Financiera; las reglas contables mexicanas.</div>
+      <div class="g"><b>Diferencia permanente:</b> partida que difiere entre lo contable y lo fiscal y que <b>nunca</b> se empareja (la temporal sí se revierte con el tiempo, y por eso genera impuesto diferido).</div>
+      <div class="g"><b>Razón de negocios (Art. 5-A CFF):</b> exige que la operación tenga un propósito económico real, no solo ahorrar impuestos.</div>
+    </div>
+  </section>
+
+  <!-- ===== SLIDE 8 : 5 PASOS ===== -->
+  <section class="slide" id="s8">
+    <div class="head-block">
+      <div data-anim style="--i:0" class="eyebrow">Cómo se calcula · 5 pasos</div>
+      <h2 data-anim style="--i:1">De los estados financieros al <span class="gold">interés no deducible</span></h2>
+    </div>
+    <div class="flow">
+      <div class="step" data-anim style="--i:2"><div class="sn">1</div><h4>Capital × 3</h4><p>Promedio del año, por tres = el límite de deuda.</p><span class="art">NIF C-11</span></div>
+      <div class="step" data-anim style="--i:3"><div class="sn">2</div><h4>Deuda promedio</h4><p>La del grupo en el extranjero que genera intereses.</p><span class="art">Art. 179</span></div>
+      <div class="step" data-anim style="--i:4"><div class="sn">3</div><h4>Exceso</h4><p>Deuda − límite. Si es positivo, hay ajuste.</p></div>
+      <div class="step" data-anim style="--i:5"><div class="sn">4</div><h4>Proporción</h4><p>Exceso ÷ deuda = el % que no se deduce.</p></div>
+      <div class="step" data-anim style="--i:6"><div class="sn">5</div><h4>No deducible</h4><p>Intereses del año × ese %.</p><span class="art">Art. 28-XXVII</span></div>
+    </div>
+    <div class="note" data-anim style="--i:7">
+      <span class="badge">Cierre</span>
+      <p>Calcular también el tope del 30% (fr. XXXII) y quedarse con el que deje fuera <b>más intereses.</b> Nunca se aplican los dos a la vez sobre el mismo interés.</p>
+    </div>
+    <div class="gloss tight" data-anim style="--i:8">
+      <div class="g"><b>Utilidad fiscal ajustada:</b> la ganancia gravable + intereses + depreciación + amortización. Es el "techo" contra el que se mide el 30%.</div>
+      <div class="g"><b>Art. 179 LISR:</b> es donde la ley define quiénes son "partes relacionadas".</div>
+    </div>
+  </section>
+
+  <!-- ===== SLIDE 9 : CASO PRÁCTICO ===== -->
+  <section class="slide" id="s9">
+    <div class="head-block" style="margin-bottom:1.2rem">
+      <div data-anim style="--i:0" class="eyebrow">Caso práctico · contabilización</div>
+      <h2 data-anim style="--i:1">Distribuidora del Norte, S.A. — <span class="gold">ejercicio 2026</span></h2>
+    </div>
+    <div class="case-grid">
+      <div>
+        <table class="datatable" data-anim style="--i:2">
+          <tr><td class="lbl">Capital contable promedio</td><td class="num-mono">$10,000,000</td></tr>
+          <tr><td class="lbl">Límite de deuda &nbsp;(× 3)</td><td class="num-mono">$30,000,000</td></tr>
+          <tr><td class="lbl">Deuda promedio con la matriz del extranjero</td><td class="num-mono">$50,000,000</td></tr>
+          <tr><td class="lbl">Intereses del año &nbsp;(10%)</td><td class="num-mono">$5,000,000</td></tr>
+          <tr><td class="lbl">Exceso &nbsp;(50 − 30 M)</td><td class="num-mono">$20,000,000</td></tr>
+          <tr class="hot"><td class="lbl">% no deducible &nbsp;(20 ÷ 50)</td><td class="num-mono">40%</td></tr>
+          <tr class="hot total"><td class="lbl">Intereses NO deducibles</td><td class="num-mono">$2,000,000</td></tr>
+          <tr class="ok"><td class="lbl">Intereses deducibles</td><td class="num-mono">$3,000,000</td></tr>
+        </table>
+        <div class="note" data-anim style="--i:4;margin-top:1rem">
+          <span class="badge">Ojo fiscal</span>
+          <p>Revisar el <b>Art. 11 LISR</b> (el interés podría tratarse como dividendo) y la <b>retención de ISR</b> al pagar al residente en el extranjero.</p>
+        </div>
+      </div>
+      <div>
+        <div class="je" data-anim style="--i:3">
+          <div class="jt">1 · Registro contable del gasto (NIF C-19)</div>
+          <div class="je-head"><span>Cuenta</span><span class="d">Debe</span><span class="c">Haber</span></div>
+          <div class="je-row"><span>Gastos por intereses (RIF)</span><span class="d">5,000,000</span><span class="c"></span></div>
+          <div class="je-row credit"><span>Intereses por pagar</span><span class="d"></span><span class="c">5,000,000</span></div>
+        </div>
+        <div class="je concil" data-anim style="--i:4">
+          <div class="jt">2 · Conciliación contable–fiscal</div>
+          <div class="cr"><span>Gasto contable por intereses</span><b>5,000,000</b></div>
+          <div class="cr add"><span>(−) Parte no deducible</span><b>2,000,000</b></div>
+          <div class="cr"><span>Deducible para el ISR</span><b>3,000,000</b></div>
+          <div class="cr" style="border:none;margin-top:.3rem;color:var(--gold-bright)"><span>ISR extra por el no deducible (30%)</span><b>+600,000</b></div>
+        </div>
+        <div class="note" data-anim style="--i:5;margin-top:.9rem">
+          <span class="badge">Clave contable</span>
+          <p>El gasto se registra <b>completo</b>: los $2 M no se borran de los libros. La no deducibilidad vive en la <b>conciliación</b>, no en el asiento. Por NIF D-4 es <b>diferencia permanente</b> → sin impuesto diferido.</p>
+        </div>
+      </div>
+    </div>
+    <div class="footnote" data-anim style="--i:6">
+      <b>RIF</b> = Resultado Integral de Financiamiento: el renglón del estado de resultados donde van intereses y efectos cambiarios (no confundir con el antiguo régimen de personas físicas). &nbsp;·&nbsp; <b>Conciliación contable–fiscal:</b> el ajuste que parte de la utilidad de libros y suma/resta partidas para llegar a la base del ISR. &nbsp;·&nbsp; <b>Fundamentos:</b> LISR Arts. 28-XXVII, 28-XXXII, 11, 179 · CFF Arts. 5-A, 34-A · NIF C-11, C-12, C-19, D-4 · OCDE BEPS Acción 4 (2015). Cifras ilustrativas; verificar textos vigentes al ejercicio de aplicación.
+    </div>
+  </section>
+
+</div>
+
+<div id="chrome">
+  <button class="navbtn" id="prev" aria-label="Anterior">‹</button>
+  <div class="dots" id="dots"></div>
+  <button class="navbtn" id="next" aria-label="Siguiente">›</button>
+</div>
+<div id="counter"><b id="cur">01</b> / <span id="tot">09</span></div>
+
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  const total=slides.length; let idx=0;
+  const dotsWrap=document.getElementById('dots');
+  const progress=document.getElementById('progress');
+  const curEl=document.getElementById('cur');
+  document.getElementById('tot').textContent=String(total).padStart(2,'0');
+  slides.forEach((_,i)=>{const b=document.createElement('button');b.className='dot'+(i===0?' on':'');b.setAttribute('aria-label','Ir a diapositiva '+(i+1));b.addEventListener('click',()=>go(i));dotsWrap.appendChild(b);});
+  const dots=[...dotsWrap.children];
+  function go(n){n=Math.max(0,Math.min(total-1,n));if(n===idx)return;slides[idx].classList.remove('active');dots[idx].classList.remove('on');idx=n;const s=slides[idx];s.classList.remove('active');void s.offsetWidth;s.classList.add('active');dots[idx].classList.add('on');update();}
+  function update(){progress.style.width=((idx+1)/total*100)+'%';curEl.textContent=String(idx+1).padStart(2,'0');}
+  function nextS(){go(idx+1)} function prevS(){go(idx-1)}
+  document.getElementById('next').addEventListener('click',nextS);
+  document.getElementById('prev').addEventListener('click',prevS);
+  document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();nextS();}if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();prevS();}if(e.key==='Home')go(0);if(e.key==='End')go(total-1);});
+  let tx=0;
+  document.addEventListener('touchstart',e=>tx=e.touches[0].clientX,{passive:true});
+  document.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>60){dx<0?nextS():prevS();}},{passive:true});
+  update();
+</script>
+</body>
+</html>
